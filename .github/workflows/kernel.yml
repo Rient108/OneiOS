@@ -50,6 +50,9 @@ jobs:
           HOSTED_OUT: ci
           ONEIOS_CRYPTO: original
           ONEIOS_OS_PROFILE: ${{ inputs.profile }}
+          # Source fetches use api.github.com, which refuses unauthenticated callers on shared runners (403).
+          # This is the run's own read-only token (permissions above).
+          GITHUB_TOKEN: ${{ github.token }}
         run: kernel/build-hosted.sh
       - name: Only a releasable kernel leaves the runner
         run: |

@@ -4,6 +4,11 @@
 // DroidVMAudio.cpp (UniXNU-droidvm's, BSD-2-Clause-Patent). CREDITS.md, docs/references.md.
 /// DroidVMAudio.cpp's lines that change.
 pub const AUDIO: &[(&str, &str)] = &[
+    // OneiOS: the sandbox grant (kernel 0033). iOS 16.5's mediaserverd is refused the user client by its profile
+    // (`IOUC DroidVMAudioUserClient failed MACF in process pid 28, mediaserverd`, S24 FE, 2026-12-09), so no sound.
+    ("    setProperty(\"IOUserClientClass\", \"DroidVMAudioUserClient\");\n",
+     concat!("    setProperty(\"IOUserClientClass\", \"DroidVMAudioUserClient\");\n",
+             "    setProperty(\"NativeSandboxGrantProcess\", \"mediaserverd\");\n")),
     ("extern kmod_info_t g_kernel_kmod_info;\n",
      concat!("extern kmod_info_t g_kernel_kmod_info;\n",
              "// OneiOS (build-oneios-audio.py): the UIDs and the speaker's output latency, from boot arguments at attach.\n",

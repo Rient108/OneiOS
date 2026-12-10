@@ -33,6 +33,14 @@ jobs:
           test -e /usr/lib/swift/usr/lib/swift/dispatch/dispatch.h
           # Ubuntu 24.04 stops unprivileged user namespaces, which bubblewrap needs for its /usr/bin shims.
           sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+          # build-linux.sh uses bwrap --overlay-src (0.10 and later); Ubuntu 24.04 has 0.9. Build v0.11.0, pinned.
+          sudo apt-get install -y -qq --no-install-recommends meson libcap-dev > /dev/null
+          git clone -q --depth 1 --branch v0.11.0 https://github.com/containers/bubblewrap.git "$RUNNER_TEMP/bwrap"
+          test "$(git -C "$RUNNER_TEMP/bwrap" rev-parse HEAD)" = 9ca3b05ec787acfb4b17bed37db5719fa777834f
+          meson setup "$RUNNER_TEMP/bwrap/build" "$RUNNER_TEMP/bwrap" --prefix=/usr/local -Dtests=false -Dman=disabled
+          sudo meson install -C "$RUNNER_TEMP/bwrap/build" > /dev/null
+          hash -r
+          bwrap --version
           rustup toolchain install stable --profile minimal --no-self-update
           rustup default stable
       - name: References

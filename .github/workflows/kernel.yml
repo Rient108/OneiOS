@@ -1,0 +1,55 @@
+# The hosted XNU kernel (xnu.macho) built on a GitHub runner, for a contributor with no Linux or Mac build host
+# (docs/building.md section 2). Run by hand: Actions, "kernel", Run workflow.
+# Only xnu.macho and its build records are uploaded, and only when the record says "releasable": true
+# (ONEIOS_CRYPTO=original: no source corecrypto). Nothing of Apple's is downloaded or uploaded: kernel.kc is prelinked
+# elsewhere, with the phone's own kernelcache (docs/building.md section 3).
+name: kernel
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: 'OS profile of the kernel (the S24 FE and A56 sets use ios-27.0.1-24A446)'
+        required: true
+        type: choice
+        options: [ios-27.0.1-24A446, ios-27.2.1-24B156]
+        default: ios-27.0.1-24A446
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Host packages (kernel/README.md) and Rust
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends clang lld llvm git make cmake ninja-build python3 flex \
+            bison m4 autoconf automake pkg-config bubblewrap libncurses-dev > /dev/null
+          # Ubuntu 24.04 stops unprivileged user namespaces, which bubblewrap needs for its /usr/bin shims.
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - name: References
+        run: scripts/setup/get-references.sh
+      - name: Build
+        env:
+          HOSTED_OUT: ci
+          ONEIOS_CRYPTO: original
+          ONEIOS_OS_PROFILE: ${{ inputs.profile }}
+        run: kernel/build-hosted.sh
+      - name: Only a releasable kernel leaves the runner
+        run: |
+          set -euo pipefail
+          out=out/kernel/current-hosted-ci
+          grep -q '"releasable": *true' "$out/xnu.macho.build.json"
+          sha256sum "$out/xnu.macho"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xnu-hosted-${{ inputs.profile }}
+          path: |
+            out/kernel/current-hosted-ci/xnu.macho
+            out/kernel/current-hosted-ci/xnu.macho.build.json
+            out/kernel/current-hosted-ci/series.txt
+          if-no-files-found: error

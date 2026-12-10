@@ -26,7 +26,11 @@ jobs:
           set -euo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends clang lld llvm git make cmake ninja-build python3 flex \
-            bison m4 autoconf automake pkg-config bubblewrap libncurses-dev > /dev/null
+            bison m4 autoconf automake pkg-config bubblewrap libncurses-dev libblocksruntime-dev > /dev/null
+          # libdispatch: Ubuntu 24.04 packages none; the runner's Swift has it, under a folder
+          # kernel/linux/setup-toolchain.sh does not search. Link it to one it does.
+          [ -e /usr/lib/swift ] || sudo ln -s /usr/share/swift /usr/lib/swift
+          test -e /usr/lib/swift/usr/lib/swift/dispatch/dispatch.h
           # Ubuntu 24.04 stops unprivileged user namespaces, which bubblewrap needs for its /usr/bin shims.
           sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
           rustup toolchain install stable --profile minimal --no-self-update
